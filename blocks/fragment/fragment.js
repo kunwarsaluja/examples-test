@@ -13,22 +13,28 @@ import {
   loadSections,
 } from '../../scripts/aem.js';
 
+import { fetchLocalizedFragment } from '../../scripts/locale.js';
+
 /**
- * Loads a fragment.
- * @param {string} path The path to the fragment
- * @returns {HTMLElement} The root element of the fragment
+ * Loads a fragment, trying the page's locale first. On /es/page, /fragments/nav tries
+ * /es/fragments/nav, then /fragments/nav. Append #_dnt to load the path as authored.
+ * See scripts/locale.js.
+ * @param {string} path The path to the fragment (may include #_dnt)
+ * @returns {Promise<HTMLElement>} The root element of the fragment
  */
 export async function loadFragment(path) {
   if (path && path.startsWith('/') && !path.startsWith('//')) {
-    const resp = await fetch(`${path}.plain.html`);
-    if (resp.ok) {
+    const found = await fetchLocalizedFragment(path);
+    if (found) {
+      const { resp, path: resolvedPath } = found;
       const main = document.createElement('main');
       main.innerHTML = await resp.text();
 
       // reset base path for media to fragment base
       const resetAttributeBase = (tag, attr) => {
         main.querySelectorAll(`${tag}[${attr}^="./media_"]`).forEach((elem) => {
-          elem[attr] = new URL(elem.getAttribute(attr), new URL(path, window.location)).href;
+          const base = new URL(resolvedPath, window.location);
+          elem[attr] = new URL(elem.getAttribute(attr), base).href;
         });
       };
       resetAttributeBase('img', 'src');
