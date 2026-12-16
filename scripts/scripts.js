@@ -11,6 +11,7 @@ import {
   loadCSS,
   buildBlock,
 } from './aem.js';
+import { getLocale } from './locale.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -86,8 +87,8 @@ function buildAutoBlocks(main) {
       import('../blocks/fragment/fragment.js').then(({ loadFragment }) => {
         fragments.forEach(async (fragment) => {
           try {
-            const { pathname } = new URL(fragment.href);
-            const frag = await loadFragment(pathname);
+            const { pathname, hash } = new URL(fragment.href);
+            const frag = await loadFragment(`${pathname}${hash}`);
             fragment.parentElement.replaceWith(...frag.children);
           } catch (error) {
             // eslint-disable-next-line no-console
@@ -160,7 +161,7 @@ export function decorateMain(main) {
  * @param {Element} doc The container element
  */
 async function loadEager(doc) {
-  document.documentElement.lang = 'en';
+  document.documentElement.lang = getLocale().lang;
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   if (main) {
